@@ -16,5 +16,3 @@ Import-Package: \
     org.xml.sax,\
     org.xml.sax.ext,\
     org.xml.sax.helpers
-
-Automatic-Module-Name: org.codelibs.nekohtml
