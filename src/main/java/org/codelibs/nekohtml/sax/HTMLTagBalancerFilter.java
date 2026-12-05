@@ -80,6 +80,12 @@ public class HTMLTagBalancerFilter extends XMLFilterImpl implements LexicalHandl
         /** A defensive copy of the element's attributes. */
         final AttributesImpl attrs;
 
+        /**
+         * The upper-cased name of the nearest element, from this one down the stack, which is not a formatting element,
+         * or {@code null} if there is none. Set when the entry is pushed.
+         */
+        String containerName;
+
         ElementEntry(final String uri, final String localName, final String qName, final String tagName, final Attributes atts) {
             this.uri = uri;
             this.localName = localName;
@@ -490,25 +496,17 @@ public class HTMLTagBalancerFilter extends XMLFilterImpl implements LexicalHandl
     }
 
     /**
-     * Scans from the top of the stack past a run of open inline formatting
-     * elements and reports whether the first non-formatting element below them
-     * is one that {@code closes} implicitly closes. Lets an implied end tag
-     * close a sibling container that is separated from the top of the stack
-     * only by stray formatting elements.
+     * Reports whether the first non-formatting element below the run of open inline formatting elements at the top of
+     * the stack is one that {@code closes} implicitly closes. Lets an implied end tag close a sibling container that is
+     * separated from the top of the stack only by stray formatting elements. Each entry remembers that element, because
+     * searching the stack for every start tag takes quadratic time on a long run of unclosed formatting elements.
      *
-     * @param closes The set of tag names the incoming start tag implicitly closes
+     * @param closes The set of tag names the incoming start tag implicitly closes, none of which is a formatting element
      * @return {@code true} if such a target sits just below a run of formatting elements
      */
     private boolean impliedCloseTargetBehindFormatting(final Set<String> closes) {
-        for (final ElementEntry entry : elementStack) {
-            if (closes.contains(entry.tagName)) {
-                return true;
-            }
-            if (!HTMLElements.isFormattingElement(entry.tagName)) {
-                return false;
-            }
-        }
-        return false;
+        final String containerName = elementStack.peek().containerName;
+        return containerName != null && closes.contains(containerName);
     }
 
     /**
@@ -655,6 +653,11 @@ public class HTMLTagBalancerFilter extends XMLFilterImpl implements LexicalHandl
      * @param entry The entry to push
      */
     private void pushElement(final ElementEntry entry) {
+        if (!HTMLElements.isFormattingElement(entry.tagName)) {
+            entry.containerName = entry.tagName;
+        } else if (!elementStack.isEmpty()) {
+            entry.containerName = elementStack.peek().containerName;
+        }
         elementStack.push(entry);
         openTagCounts.merge(entry.tagName, 1, Integer::sum);
     }
