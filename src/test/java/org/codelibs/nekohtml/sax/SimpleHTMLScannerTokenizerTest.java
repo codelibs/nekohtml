@@ -210,6 +210,33 @@ public class SimpleHTMLScannerTokenizerTest {
     }
 
     @Test
+    public void testCommentEndsAtFirstTerminator() throws Exception {
+        assertCommentThenText("<!--a--!>b-->", "a", "b-->");
+        assertCommentThenText("<!--a-->b--!>", "a", "b--!>");
+        assertCommentThenText("<!--a--->b", "a-", "b");
+        assertCommentThenText("<!--a-- >b-->c", "a-- >b", "c");
+        assertCommentThenText("<!--a--!b-->c", "a--!b", "c");
+    }
+
+    private void assertCommentThenText(final String markup, final String comment, final String text) throws Exception {
+        final Node body = parse("<html><body>" + markup + "</body></html>").getElementsByTagName("BODY").item(0);
+        assertEquals(Node.COMMENT_NODE, body.getFirstChild().getNodeType(), markup);
+        assertEquals(comment, body.getFirstChild().getNodeValue(), markup);
+        assertEquals(text, body.getTextContent(), markup);
+    }
+
+    @Test
+    public void testManyCommentsParseInLinearTime() throws Exception {
+        for (final String comment : new String[] { "<!--c-->", "<!--c--!>" }) {
+            final String html = "<html><body>" + comment.repeat(200_000) + "end</body></html>";
+            final long t0 = System.nanoTime();
+            final Document doc = parse(html);
+            assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - t0) < 20, "200k comments should parse in seconds: " + comment);
+            assertEquals("end", doc.getElementsByTagName("BODY").item(0).getTextContent());
+        }
+    }
+
+    @Test
     public void testSelfClosingScriptStillEntersRawText() throws Exception {
         // HTML5 ignores the '/' on <script/>: it still enters script-data state, so the body
         // is raw text and must NOT be parsed as markup (no DIV/B element fabricated).

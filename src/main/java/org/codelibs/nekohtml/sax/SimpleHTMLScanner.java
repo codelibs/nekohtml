@@ -1113,20 +1113,21 @@ public class SimpleHTMLScanner implements XMLReader {
             emitComment(html, dataStart, dataStart);
             return dataStart + 2;
         }
-        // End at whichever of "-->" (advance 3) or "--!>" (advance 4) appears first.
-        final int end = html.indexOf("-->", dataStart);
-        final int endBang = html.indexOf("--!>", dataStart);
-        final int contentEnd;
-        final int resume;
-        if (end < 0 && endBang < 0) {
-            contentEnd = length; // unterminated: run to EOF
-            resume = length;
-        } else if (endBang < 0 || (end >= 0 && end <= endBang)) {
-            contentEnd = end;
-            resume = end + 3;
-        } else {
-            contentEnd = endBang;
-            resume = endBang + 4;
+        // End at whichever of "-->" (advance 3) or "--!>" (advance 4) appears first. Both start with "--", and one
+        // search covers both: searching for each on its own would read to EOF for every comment of the other form.
+        int contentEnd = length; // unterminated: run to EOF
+        int resume = length;
+        for (int pos = html.indexOf("--", dataStart); pos >= 0; pos = html.indexOf("--", pos + 1)) {
+            if (html.startsWith(">", pos + 2)) {
+                contentEnd = pos;
+                resume = pos + 3;
+                break;
+            }
+            if (html.startsWith("!>", pos + 2)) {
+                contentEnd = pos;
+                resume = pos + 4;
+                break;
+            }
         }
         emitComment(html, dataStart, contentEnd);
         return resume;
