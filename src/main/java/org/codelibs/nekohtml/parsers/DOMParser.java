@@ -16,13 +16,16 @@
 package org.codelibs.nekohtml.parsers;
 
 import java.io.IOException;
+import java.util.function.Predicate;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 
+import org.codelibs.nekohtml.sax.HTMLSAXConfiguration;
 import org.codelibs.nekohtml.sax.HTMLSAXParser;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.xml.sax.EntityResolver;
 import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
@@ -69,7 +72,11 @@ public class DOMParser {
      */
     public void parse(final InputSource source) throws SAXException, IOException {
         // Create a SAX to DOM handler
-        final SAXToDOMHandler handler = new SAXToDOMHandler(documentBuilder);
+        final int maxElementDepth = (Integer) saxParser.getProperty(HTMLSAXConfiguration.MAX_ELEMENT_DEPTH);
+        @SuppressWarnings("unchecked")
+        final Predicate<Element> preserveFilter =
+                (Predicate<Element>) saxParser.getProperty(HTMLSAXConfiguration.MAX_ELEMENT_DEPTH_PRESERVE_FILTER);
+        final SAXToDOMHandler handler = new SAXToDOMHandler(documentBuilder, maxElementDepth, preserveFilter);
 
         saxParser.setContentHandler(handler);
         saxParser.setProperty("http://xml.org/sax/properties/lexical-handler", handler);

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -88,6 +89,32 @@ public class HTMLSAXConfiguration implements XMLReader {
 
     /** Attribute name case property identifier (cyberneko-compatible spelling of {@link #NAMES_ATTRS}). */
     public static final String NAMES_ATTRS_PROPERTY = "http://cyberneko.org/html/properties/names/attrs";
+
+    /**
+     * Maximum element depth property identifier. The DOM parser builds no element deeper than this, the document
+     * element being at depth 1, except for one more level below an element selected by
+     * {@link #MAX_ELEMENT_DEPTH_PRESERVE_FILTER}. Elements nest as in the input above that depth; everything further down becomes a
+     * child of the same ancestor, in document order. Text which can no longer be appended to its own element without
+     * changing that order is appended to that ancestor, so the text content of the document is the same as without a
+     * limit. The value is an {@link Integer} or its string form; 0 or less means no limit, and 1 and 2 are treated
+     * as 3.
+     *
+     * @see #MAX_ELEMENT_DEPTH_PRESERVE_FILTER
+     */
+    public static final String MAX_ELEMENT_DEPTH = "http://cyberneko.org/html/properties/max-element-depth";
+
+    /** Default value of {@link #MAX_ELEMENT_DEPTH}. */
+    public static final int DEFAULT_MAX_ELEMENT_DEPTH = 1000;
+
+    /**
+     * Property identifier of a {@code java.util.function.Predicate<org.w3c.dom.Element>} which selects the elements
+     * whose content has to stay inside them below {@link #MAX_ELEMENT_DEPTH}, for example elements which are removed
+     * from the document afterwards. Everything within the outermost selected element at or below that depth becomes
+     * its child, which makes the DOM at most one element deeper than the maximum. The predicate is called for an
+     * element which has its attributes but no children yet, and only for elements at or below the maximum depth. The
+     * default is {@code null}.
+     */
+    public static final String MAX_ELEMENT_DEPTH_PRESERVE_FILTER = "http://cyberneko.org/html/properties/max-element-depth/preserve-filter";
 
     /** Valid values for the {@code names/elems} and {@code names/attrs} properties. */
     private static final Set<String> VALID_NAME_CASE_VALUES = Set.of("upper", "lower", "match", "no-change", "default");
@@ -157,6 +184,9 @@ public class HTMLSAXConfiguration implements XMLReader {
         fProperties.put(NAMES_ELEMS_PROPERTY, "upper");
         fProperties.put(NAMES_ATTRS, "lower");
         fProperties.put(NAMES_ATTRS_PROPERTY, "lower");
+
+        fProperties.put(MAX_ELEMENT_DEPTH, DEFAULT_MAX_ELEMENT_DEPTH);
+        fProperties.put(MAX_ELEMENT_DEPTH_PRESERVE_FILTER, null);
 
         // Build the default pipeline: Scanner -> TagBalancer
         buildPipeline();
@@ -426,6 +456,20 @@ public class HTMLSAXConfiguration implements XMLReader {
         throw new SAXNotRecognizedException("Property not recognized: " + name);
     }
 
+    private static Integer parseMaxElementDepth(final Object value) throws SAXNotSupportedException {
+        if (value instanceof final Integer depth) {
+            return depth;
+        }
+        if (value instanceof final String text) {
+            try {
+                return Integer.valueOf(text.trim());
+            } catch (final NumberFormatException e) {
+                // reported below
+            }
+        }
+        throw new SAXNotSupportedException("Invalid value for " + MAX_ELEMENT_DEPTH + ": " + value);
+    }
+
     @Override
     public void setProperty(final String name, final Object value) throws SAXNotRecognizedException, SAXNotSupportedException {
         // Handle SAX2 properties
@@ -449,6 +493,18 @@ public class HTMLSAXConfiguration implements XMLReader {
             fProperties.put(NAMES_ATTRS, caseValue);
             fProperties.put(NAMES_ATTRS_PROPERTY, caseValue);
             fScanner.setAttributeCase(caseValue);
+            return;
+        }
+
+        if (MAX_ELEMENT_DEPTH.equals(name)) {
+            fProperties.put(name, parseMaxElementDepth(value));
+            return;
+        }
+        if (MAX_ELEMENT_DEPTH_PRESERVE_FILTER.equals(name)) {
+            if (value != null && !(value instanceof Predicate)) {
+                throw new SAXNotSupportedException("Invalid value for " + name + ": " + value);
+            }
+            fProperties.put(name, value);
             return;
         }
 
