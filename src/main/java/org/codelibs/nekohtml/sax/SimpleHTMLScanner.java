@@ -21,8 +21,10 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
@@ -764,7 +766,7 @@ public class SimpleHTMLScanner implements XMLReader {
         }
         final String rawName = html.substring(nameStart, pos);
 
-        final AttributesImpl attrs = new AttributesImpl();
+        final ScannedAttributes attrs = new ScannedAttributes();
         boolean terminated = false;
 
         while (pos < length) {
@@ -1205,7 +1207,7 @@ public class SimpleHTMLScanner implements XMLReader {
      * @param rawName The attribute name as written
      * @param value The raw attribute value
      */
-    private void addAttribute(final AttributesImpl attrs, final String rawName, final String value) {
+    private void addAttribute(final ScannedAttributes attrs, final String rawName, final String value) {
         if (rawName.isEmpty()) {
             return;
         }
@@ -1214,10 +1216,41 @@ public class SimpleHTMLScanner implements XMLReader {
             // Cannot be represented as a DOM/XML attribute name (HTML5 parse error); skip it.
             return;
         }
-        if (attrs.getIndex(name) >= 0) {
+        if (attrs.isDuplicate(name)) {
             return; // duplicate: first occurrence wins
         }
         attrs.addAttribute("", name, name, "CDATA", resolveEntities(value, true));
+    }
+
+    /**
+     * The attributes of one start tag. A tag with many attributes gets a set of their names, because
+     * {@link AttributesImpl#getIndex(String)} compares a name with each of them.
+     */
+    private static final class ScannedAttributes extends AttributesImpl {
+        /** The number of attributes up to which they are searched one by one. */
+        private static final int SEARCH_LIMIT = 16;
+
+        /** The names of the attributes, once there are {@link #SEARCH_LIMIT} of them. */
+        private Set<String> names;
+
+        /**
+         * Returns whether an attribute of the given name is already present. The caller adds the name if it is not.
+         *
+         * @param name The normalized attribute name
+         * @return true if the name is already present
+         */
+        boolean isDuplicate(final String name) {
+            if (getLength() < SEARCH_LIMIT) {
+                return getIndex(name) >= 0;
+            }
+            if (names == null) {
+                names = new HashSet<>();
+                for (int i = 0; i < getLength(); i++) {
+                    names.add(getQName(i));
+                }
+            }
+            return !names.add(name);
+        }
     }
 
     /** Returns true for ASCII letters (tag-name start characters). */
