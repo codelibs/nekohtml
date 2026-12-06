@@ -16,6 +16,7 @@
 package org.codelibs.nekohtml.parsers;
 
 import java.util.Stack;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -87,14 +88,37 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
     /** Skip depth for elements that couldn't be added to DOM. */
     private int skipDepth;
 
+    /** Depth down to which elements are nested as in the input, one less than the maximum depth; 0 means no limit. */
+    private final int nestingDepth;
+
+    /** Selects the elements below the maximum depth whose content has to stay inside them; may be null. */
+    private final Predicate<Element> preserveFilter;
+
+    /** The stack position of the outermost preserved element open below the maximum depth, or 0 if there is none. */
+    private int preservedPosition;
+
     /**
-     * Constructor.
+     * Constructor for a handler that does not limit the element depth.
      *
      * @param documentBuilder The document builder
      */
     public SAXToDOMHandler(final DocumentBuilder documentBuilder) {
+        this(documentBuilder, 0, null);
+    }
+
+    /**
+     * Constructor.
+     *
+     * @param documentBuilder The document builder
+     * @param maxElementDepth Maximum depth of an element in the DOM; 0 or less means no limit
+     * @param preserveFilter Selects the elements below the maximum depth whose content stays inside them; may be null
+     */
+    public SAXToDOMHandler(final DocumentBuilder documentBuilder, final int maxElementDepth, final Predicate<Element> preserveFilter) {
+        this.preserveFilter = preserveFilter;
         this.documentBuilder = documentBuilder;
         this.elementStack = new Stack<>();
+        // the elements below the nesting depth need one level of their own; HTML and BODY always nest
+        this.nestingDepth = maxElementDepth > 0 ? Math.max(maxElementDepth, 3) - 1 : 0;
     }
 
     /**
@@ -116,6 +140,7 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
         elementStack.push(document);
         textBuffer = new StringBuilder();
         skipDepth = 0;
+        preservedPosition = 0;
     }
 
     @Override
@@ -207,8 +232,12 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
             }
         }
 
+        // The stack holds the document and the open elements, so this is the depth of the new element
+        final int depth = elementStack.size();
+        final boolean tooDeep = nestingDepth > 0 && depth > nestingDepth;
+
         // Add to parent
-        final Node parent = elementStack.peek();
+        final Node parent = tooDeep ? containerBelowLimit() : elementStack.peek();
         try {
             parent.appendChild(element);
         } catch (final org.w3c.dom.DOMException e) {
@@ -241,6 +270,10 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
 
         // Push onto stack
         elementStack.push(element);
+
+        if (tooDeep && preservedPosition == 0 && preserveFilter != null && preserveFilter.test(element)) {
+            preservedPosition = depth;
+        }
     }
 
     @Override
@@ -262,6 +295,9 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
             // Only pop if the top element matches the closing tag
             if (topElement.getNodeName().equals(qName)) {
                 elementStack.pop();
+                if (elementStack.size() == preservedPosition) {
+                    preservedPosition = 0;
+                }
                 if (logger.isLoggable(Level.FINER)) {
                     logger.finer("Popped element from DOM stack: " + qName + " (stack depth: " + elementStack.size() + ")");
                 }
@@ -333,7 +369,7 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
                 return;
             }
 
-            final Node parent = elementStack.peek();
+            final Node parent = appendTarget();
 
             // Only add text nodes to elements, not to the document root
             if (parent.getNodeType() == Node.ELEMENT_NODE) {
@@ -352,6 +388,27 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
                 }
             }
         }
+    }
+
+    /**
+     * Returns the node to which elements below the nesting depth are appended: the outermost preserved element if
+     * one is open, otherwise the open element at the nesting depth.
+     */
+    private Node containerBelowLimit() {
+        return elementStack.get(preservedPosition > 0 ? preservedPosition : nestingDepth);
+    }
+
+    /**
+     * Returns the node to which text and comments are appended. This is the current element, unless it is below the
+     * nesting depth and other nodes already follow it: then appending to it would change the document order.
+     */
+    private Node appendTarget() {
+        final Node current = elementStack.peek();
+        if (nestingDepth == 0 || elementStack.size() - 1 <= nestingDepth) {
+            return current;
+        }
+        final Node container = containerBelowLimit();
+        return current == container || container.getLastChild() == current ? current : container;
     }
 
     // LexicalHandler implementation
@@ -401,7 +458,7 @@ class SAXToDOMHandler extends DefaultHandler implements LexicalHandler {
             logger.finer("Creating comment node (" + commentText.length() + " chars)");
         }
 
-        final Node parent = elementStack.peek();
+        final Node parent = appendTarget();
         try {
             parent.appendChild(commentNode);
         } catch (final org.w3c.dom.DOMException e) {

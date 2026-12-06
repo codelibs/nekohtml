@@ -47,6 +47,19 @@ Document doc = parser.getDocument();
 System.out.println(doc.getElementsByTagName("h1").item(0).getTextContent());
 ```
 
+### Element Depth Limit
+
+`DOMParser` builds no element deeper than 1,000 levels (1,001 with a preserve filter, see below). Everything further down becomes a child of the same ancestor, in document order, so the text content of the document does not change.
+
+```java
+DOMParser parser = new DOMParser();
+// 0 or less means no limit
+parser.setProperty(HTMLSAXConfiguration.MAX_ELEMENT_DEPTH, 2000);
+// keep the content of elements which are removed later inside them, also below the limit
+parser.setProperty(HTMLSAXConfiguration.MAX_ELEMENT_DEPTH_PRESERVE_FILTER,
+        (Predicate<Element>) element -> "NAV".equalsIgnoreCase(element.getTagName()));
+```
+
 ### SAX-Based Parsing
 
 ```java
