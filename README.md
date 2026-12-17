@@ -4,17 +4,15 @@
 
 NekoHTML is a lightweight, tolerant HTML parser for Java that generates well-formed XML/DOM output from legacy and malformed HTML. Originally forked from CyberNeko HTML Parser 1.9.22, version 3.0 has been completely rewritten to eliminate all external dependencies and use only standard Java APIs.
 
-## ✨ Key Features
+## Features
 
-- **Zero Dependencies** - Pure Java 17+ with no transitive dependencies (JAR size ~50KB)
+- **Zero Dependencies** - Java 17 or later with no transitive dependencies
 - **Standard APIs** - Uses only `javax.xml` SAX and DOM APIs
-- **Backward Compatible** - Existing DOMParser and SAXParser code works unchanged
+- **Familiar Entry Points** - Parsing is done through `DOMParser` and `SAXParser`
 - **Flexible Parsing** - DOM tree building and event-based SAX parsing
 - **Tolerant** - Handles malformed HTML gracefully
-- **Modern Java** - Requires Java 17+, uses modern language features
-- **Well Tested** - Comprehensive unit test coverage with JUnit 5
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Installation
 
@@ -24,11 +22,11 @@ Add to your `pom.xml`:
 <dependency>
   <groupId>org.codelibs</groupId>
   <artifactId>nekohtml</artifactId>
-  <version>3.0.0-SNAPSHOT</version>
+  <version>3.0.4</version>
 </dependency>
 ```
 
-**No other dependencies needed!** ✅
+No other dependencies are required.
 
 ### Basic Usage - DOM Parser
 
@@ -43,8 +41,8 @@ DOMParser parser = new DOMParser();
 parser.parse(new InputSource(new StringReader("<html><body><h1>Hello</h1></body></html>")));
 Document doc = parser.getDocument();
 
-// Query elements
-System.out.println(doc.getElementsByTagName("h1").item(0).getTextContent());
+// Query elements (element names are upper case by default)
+System.out.println(doc.getElementsByTagName("H1").item(0).getTextContent());
 ```
 
 ### Element Depth Limit
@@ -79,7 +77,7 @@ parser.setContentHandler(new DefaultHandler() {
 parser.parse(new InputSource(new StringReader(html)));
 ```
 
-## 🏗️ Project Structure
+## Project Structure
 
 ```
 src/main/java/org/codelibs/nekohtml/
@@ -91,7 +89,7 @@ src/main/java/org/codelibs/nekohtml/
 │   ├── HTMLSAXParser.java          # New SAX parser
 │   ├── HTMLSAXConfiguration.java   # Configuration/pipeline
 │   ├── HTMLSAXScanner.java         # Scanner wrapper
-│   ├── SimpleHTMLScanner.java      # Regex-based scanner
+│   ├── SimpleHTMLScanner.java      # Scanner
 │   ├── HTMLTagBalancerFilter.java  # Tag balancing
 │   ├── HTMLQName.java              # Qualified names
 │   ├── HTMLAttributesImpl.java     # Attributes
@@ -100,14 +98,14 @@ src/main/java/org/codelibs/nekohtml/
 ├── HTMLEntities.java     # Entity references
 └── HTMLErrorReporter.java # Error reporting
 
-src/test/java/            # Comprehensive test suite
+src/test/java/            # Tests
 └── org/codelibs/nekohtml/
     ├── parsers/          # Parser tests
     ├── sax/              # SAX implementation tests
     └── ...               # Core functionality tests
 ```
 
-## 🔧 Building & Development
+## Building & Development
 
 ### Prerequisites
 
@@ -148,18 +146,10 @@ mvn javadoc:javadoc
 The project uses JUnit 5 with Mockito for testing:
 
 ```bash
-# All 21+ tests across the codebase
 mvn test
-
-# Test categories:
-# - Parser tests (DOMParser, SAXParser)
-# - SAX implementation tests
-# - HTML elements and entities
-# - Error handling
-# - Configuration and features
 ```
 
-## 🎯 Use Cases
+## Use Cases
 
 ### Extract Links from HTML
 
@@ -168,7 +158,7 @@ DOMParser parser = new DOMParser();
 parser.parse(new InputSource(new StringReader(html)));
 Document doc = parser.getDocument();
 
-NodeList links = doc.getElementsByTagName("a");
+NodeList links = doc.getElementsByTagName("A");
 for (int i = 0; i < links.getLength(); i++) {
     Element link = (Element) links.item(i);
     System.out.println(link.getAttribute("href"));
@@ -204,15 +194,15 @@ parser.parse(new InputSource(new StringReader(html)));
 counts.forEach((tag, count) -> System.out.println(tag + ": " + count));
 ```
 
-## 🏛️ Architecture
+## Architecture
 
 ### Core Components
 
 - **HTMLSAXParser** - Pure SAX interface for HTML parsing
 - **HTMLSAXConfiguration** - Pipeline orchestrator and feature management
-- **SimpleHTMLScanner** - Regex-based HTML tokenizer
+- **SimpleHTMLScanner** - HTML tokenizer
 - **HTMLTagBalancerFilter** - SAX filter for tag balancing
-- **DOMParser/SAXParser** - Backward-compatible parser interfaces
+- **DOMParser/SAXParser** - Parser entry points
 
 ### Parsing Pipeline
 
@@ -220,19 +210,19 @@ counts.forEach((tag, count) -> System.out.println(tag + ": " + count));
 HTML Input → SimpleHTMLScanner → HTMLTagBalancerFilter → SAX Events → DOM/Handler
 ```
 
-## 📋 Requirements
+## Requirements
 
 - **Runtime:** Java 17 or higher
 - **Build:** Maven 3.6+
 - **Dependencies:** None (pure Java)
 
-## 📦 Releases
+## Releases
 
 Download from [Maven Central](https://repo1.maven.org/maven2/org/codelibs/nekohtml/)
 
-## 🤝 Contributing
+## Contributing
 
-Contributions welcome! The pure Java codebase makes it easy to contribute.
+Contributions are welcome.
 
 1. Fork the repository
 2. Create a feature branch
@@ -248,7 +238,6 @@ Contributions welcome! The pure Java codebase makes it easy to contribute.
 - Maintain test coverage
 - Add tests for new features
 
-## 📄 License
+## License
 
 Apache License 2.0 - See [LICENSE.txt](LICENSE.txt)
-
