@@ -6,9 +6,9 @@ NekoHTML is a lightweight, tolerant HTML parser for Java that generates well-for
 
 ## Features
 
-- **Zero Dependencies** - Pure Java 17+ with no transitive dependencies (JAR size ~50KB)
+- **Zero Dependencies** - Java 17 or later with no transitive dependencies
 - **Standard APIs** - Uses only `javax.xml` SAX and DOM APIs
-- **Backward Compatible** - Existing DOMParser and SAXParser code works unchanged
+- **Familiar Entry Points** - Parsing is done through `DOMParser` and `SAXParser`
 - **Flexible Parsing** - DOM tree building and event-based SAX parsing
 - **Tolerant** - Handles malformed HTML gracefully
 
@@ -22,7 +22,7 @@ Add to your `pom.xml`:
 <dependency>
   <groupId>org.codelibs</groupId>
   <artifactId>nekohtml</artifactId>
-  <version>3.0.0-SNAPSHOT</version>
+  <version>3.0.4</version>
 </dependency>
 ```
 
@@ -41,8 +41,8 @@ DOMParser parser = new DOMParser();
 parser.parse(new InputSource(new StringReader("<html><body><h1>Hello</h1></body></html>")));
 Document doc = parser.getDocument();
 
-// Query elements
-System.out.println(doc.getElementsByTagName("h1").item(0).getTextContent());
+// Query elements (element names are upper case by default)
+System.out.println(doc.getElementsByTagName("H1").item(0).getTextContent());
 ```
 
 ### Element Depth Limit
@@ -89,7 +89,7 @@ src/main/java/org/codelibs/nekohtml/
 │   ├── HTMLSAXParser.java          # New SAX parser
 │   ├── HTMLSAXConfiguration.java   # Configuration/pipeline
 │   ├── HTMLSAXScanner.java         # Scanner wrapper
-│   ├── SimpleHTMLScanner.java      # Regex-based scanner
+│   ├── SimpleHTMLScanner.java      # Scanner
 │   ├── HTMLTagBalancerFilter.java  # Tag balancing
 │   ├── HTMLQName.java              # Qualified names
 │   ├── HTMLAttributesImpl.java     # Attributes
@@ -146,15 +146,7 @@ mvn javadoc:javadoc
 The project uses JUnit 5 with Mockito for testing:
 
 ```bash
-# All 21+ tests across the codebase
 mvn test
-
-# Test categories:
-# - Parser tests (DOMParser, SAXParser)
-# - SAX implementation tests
-# - HTML elements and entities
-# - Error handling
-# - Configuration and features
 ```
 
 ## Use Cases
@@ -166,7 +158,7 @@ DOMParser parser = new DOMParser();
 parser.parse(new InputSource(new StringReader(html)));
 Document doc = parser.getDocument();
 
-NodeList links = doc.getElementsByTagName("a");
+NodeList links = doc.getElementsByTagName("A");
 for (int i = 0; i < links.getLength(); i++) {
     Element link = (Element) links.item(i);
     System.out.println(link.getAttribute("href"));
@@ -208,9 +200,9 @@ counts.forEach((tag, count) -> System.out.println(tag + ": " + count));
 
 - **HTMLSAXParser** - Pure SAX interface for HTML parsing
 - **HTMLSAXConfiguration** - Pipeline orchestrator and feature management
-- **SimpleHTMLScanner** - Regex-based HTML tokenizer
+- **SimpleHTMLScanner** - HTML tokenizer
 - **HTMLTagBalancerFilter** - SAX filter for tag balancing
-- **DOMParser/SAXParser** - Backward-compatible parser interfaces
+- **DOMParser/SAXParser** - Parser entry points
 
 ### Parsing Pipeline
 
