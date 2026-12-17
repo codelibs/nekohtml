@@ -4,17 +4,15 @@
 
 NekoHTML is a lightweight, tolerant HTML parser for Java that generates well-formed XML/DOM output from legacy and malformed HTML. Originally forked from CyberNeko HTML Parser 1.9.22, version 3.0 has been completely rewritten to eliminate all external dependencies and use only standard Java APIs.
 
-## ✨ Key Features
+## Features
 
 - **Zero Dependencies** - Pure Java 17+ with no transitive dependencies (JAR size ~50KB)
 - **Standard APIs** - Uses only `javax.xml` SAX and DOM APIs
 - **Backward Compatible** - Existing DOMParser and SAXParser code works unchanged
 - **Flexible Parsing** - DOM tree building and event-based SAX parsing
 - **Tolerant** - Handles malformed HTML gracefully
-- **Modern Java** - Requires Java 17+, uses modern language features
-- **Well Tested** - Comprehensive unit test coverage with JUnit 5
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Installation
 
@@ -28,7 +26,7 @@ Add to your `pom.xml`:
 </dependency>
 ```
 
-**No other dependencies needed!** ✅
+No other dependencies are required.
 
 ### Basic Usage - DOM Parser
 
@@ -79,7 +77,7 @@ parser.setContentHandler(new DefaultHandler() {
 parser.parse(new InputSource(new StringReader(html)));
 ```
 
-## 🏗️ Project Structure
+## Project Structure
 
 ```
 src/main/java/org/codelibs/nekohtml/
@@ -100,14 +98,14 @@ src/main/java/org/codelibs/nekohtml/
 ├── HTMLEntities.java     # Entity references
 └── HTMLErrorReporter.java # Error reporting
 
-src/test/java/            # Comprehensive test suite
+src/test/java/            # Tests
 └── org/codelibs/nekohtml/
     ├── parsers/          # Parser tests
     ├── sax/              # SAX implementation tests
     └── ...               # Core functionality tests
 ```
 
-## 🔧 Building & Development
+## Building & Development
 
 ### Prerequisites
 
@@ -159,7 +157,7 @@ mvn test
 # - Configuration and features
 ```
 
-## 🎯 Use Cases
+## Use Cases
 
 ### Extract Links from HTML
 
@@ -204,7 +202,7 @@ parser.parse(new InputSource(new StringReader(html)));
 counts.forEach((tag, count) -> System.out.println(tag + ": " + count));
 ```
 
-## 🏛️ Architecture
+## Architecture
 
 ### Core Components
 
@@ -220,19 +218,19 @@ counts.forEach((tag, count) -> System.out.println(tag + ": " + count));
 HTML Input → SimpleHTMLScanner → HTMLTagBalancerFilter → SAX Events → DOM/Handler
 ```
 
-## 📋 Requirements
+## Requirements
 
 - **Runtime:** Java 17 or higher
 - **Build:** Maven 3.6+
 - **Dependencies:** None (pure Java)
 
-## 📦 Releases
+## Releases
 
 Download from [Maven Central](https://repo1.maven.org/maven2/org/codelibs/nekohtml/)
 
-## 🤝 Contributing
+## Contributing
 
-Contributions welcome! The pure Java codebase makes it easy to contribute.
+Contributions are welcome.
 
 1. Fork the repository
 2. Create a feature branch
@@ -248,7 +246,6 @@ Contributions welcome! The pure Java codebase makes it easy to contribute.
 - Maintain test coverage
 - Add tests for new features
 
-## 📄 License
+## License
 
 Apache License 2.0 - See [LICENSE.txt](LICENSE.txt)
-
